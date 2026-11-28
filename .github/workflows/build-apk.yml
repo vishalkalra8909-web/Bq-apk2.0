@@ -1,0 +1,67 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install
+        run: npm install
+
+      - name: Put files in place
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Allow camera
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' "$MANIFEST"
+
+      - name: Bano Qabil app icon
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+          echo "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" | base64 -d > icon.png
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${pair%%:*}; s=${pair##*:}
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              convert icon.png -resize ${s}x${s} $RES/mipmap-$n/$f.png
+            done
+          done
+
+      - name: Copy web files
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          for i in 1 2 3; do ./gradlew assembleDebug && exit 0; echo "Retry $i"; sleep 30; done
+          exit 1
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BQ-Attend-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
